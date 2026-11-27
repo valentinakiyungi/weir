@@ -4,7 +4,7 @@
 
 ### Let tokens through. Hold the budget.
 
-An OpenAI-compatible LLM gateway that gives every team its own key, rate limits and a hard token budget, enforced atomically across any number of instances, with zero-buffer streaming.
+An OpenAI-compatible LLM gateway that gives every team its own key, rate limits, and a hard token budget, enforced atomically across any number of instances, with zero-buffer streaming.
 
 [![CI](https://github.com/valentinakiyungi/weir/actions/workflows/ci.yml/badge.svg)](https://github.com/valentinakiyungi/weir/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
@@ -18,7 +18,7 @@ An OpenAI-compatible LLM gateway that gives every team its own key, rate limits 
 
 <p align="center">
   <a href="https://valentinakiyungi.github.io/weir/">
-    <img src="docs/assets/weir-simulation.gif" alt="Weir simulation: three teams share one provider key. With Weir's reserve-first accounting a burst of 72 requests stays under every budget; with a check-then-charge limiter the same burst overshoots; when Redis goes offline requests keep flowing under local limits." width="800">
+    <img src="docs/assets/weir-simulation.gif" alt=" Weir simulation: three teams share one provider key. With Weir's reserve-first accounting, a burst of 72 requests stays under every budget; with a check-then-charge limiter, the same burst overshoots; when Redis goes offline, requests keep flowing under local limits." width="800">
   </a>
   <br>
   <sub>A recording of the <a href="https://valentinakiyungi.github.io/weir/">live simulation</a>: the same burst under Weir and under a check-then-charge limiter, then a Redis outage. Open the site to run it yourself.</sub>
@@ -46,9 +46,9 @@ An OpenAI-compatible LLM gateway that gives every team its own key, rate limits 
 
 ## Why Weir
 
-> A weir is a low dam across a river. Water keeps flowing over it, but the level upstream stays where you set it. Weir does the same for LLM tokens.
+> A weir is a low dam across a river. Water keeps flowing over it, but the level upstream stays where you set it. A weir does the same for LLM tokens.
 
-When applications call an LLM provider directly, every team shares one provider key, nobody has per-team limits, and runaway spend shows up on the invoice a month later. A naive limiter that checks "is usage under budget?" before each call and records cost afterwards doesn't help much either: under concurrent load every in-flight request passes the check before any of them is charged. In our burst test that overspent the budget by **40.6%**.
+When applications call an LLM provider directly, every team shares one provider key, nobody has per-team limits, and runaway spend shows up on the invoice a month later. A naive limiter that checks "is usage under budget?" before each call and records cost afterwards doesn't help much either: under concurrent load, every in-flight request passes the check before any of them is charged. In our burst test, that overspent the budget by **40.6%**.
 
 Weir sits between your applications and any OpenAI-compatible provider. It reserves the worst-case cost of each request *before* calling the provider, lowers `max_tokens` to whatever budget remains, and settles against the provider's real usage afterwards. The same burst stays at **0.0%** over budget.
 
@@ -190,10 +190,10 @@ stateDiagram-v2
 
 | Failure | Behaviour |
 |---|---|
-| Redis slow or unreachable | 250 ms timeouts, then the breaker opens. With `FAIL_OPEN=true`, known tenants are served under a per-process RPM guard and responses carry `x-weir-degraded: 1`. With `FAIL_OPEN=false`, requests get 503. |
+| Redis slow or unreachable | 250 ms timeouts, then the breaker opens. With `FAIL_OPEN=true`, known tenants are served under a per-process RPM guard, and responses carry `x-weir-degraded: 1`. With `FAIL_OPEN=false`, requests get 503. |
 | Unknown key during a Redis outage | 503. Fail-open never serves unauthenticated traffic. |
-| Provider returns 4xx or 5xx | Status and body pass through unchanged. The reservation is released and nothing is charged. |
-| Provider unreachable or timing out | OpenAI-style 502 or 504. After repeated failures the upstream breaker answers 503 immediately. |
+| Provider returns 4xx or 5xx | Status and body pass through unchanged. The reservation is released, and nothing is charged. |
+| Provider unreachable or timing out | OpenAI-style 502 or 504. After repeated failures, the upstream breaker answers 503 immediately. |
 | Client disconnects mid-stream | Upstream connection closed, which stops generation. Partial usage charged, reservation released. |
 | Provider stream breaks mid-way | The client receives a final `data: {"error": ...}` event. Partial usage charged. |
 
@@ -214,7 +214,7 @@ stateDiagram-v2
 
 ### With Docker Compose
 
-Starts Weir, Redis and a mock OpenAI-compatible provider, so no API key is needed.
+Starts Weir, Redis, and a mock OpenAI-compatible provider, so no API key is needed.
 
 ```bash
 git clone https://github.com/valentinakiyungi/weir.git
@@ -226,7 +226,7 @@ docker compose up --build
 curl -N localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer weir-acme-dev-key" \
   -d '{"model":"gpt-4o-mini","stream":true,"max_tokens":20,
-       "messages":[{"role":"user","content":"Hello"}]}'
+       "messages":[{"role": "user", "content": "Hello"}]}'
 ```
 
 To front a real provider:
@@ -245,13 +245,13 @@ pip install -e ".[dev]"
 redis-server --daemonize yes
 
 # Terminal 1: mock provider
-uvicorn mock_upstream.server:app --port 9000
+uvicorn mock_upstreamserver: app --port 9000
 
 # Terminal 2: gateway
 export UPSTREAM_BASE_URL=http://localhost:9000/v1
 export TENANTS_FILE=config/tenants.example.json
 export ADMIN_API_KEY=change-me
-weir        # or: uvicorn weir.main:app --port 8000 --workers 2
+       # or: uvicorn weir.main:app --port 8000 --workers 2
 ```
 
 ### From the OpenAI SDK
@@ -289,7 +289,7 @@ OpenAI-compatible. Authenticate with `Authorization: Bearer <tenant key>` or `x-
 
 | Header | Meaning |
 |---|---|
-| `x-request-id` | Request id, also forwarded upstream |
+| `x-request-id` | Request ID, also forwarded upstream |
 | `x-weir-tenant` | Resolved tenant id |
 | `x-ratelimit-limit-requests`, `x-ratelimit-remaining-requests` | RPM limit and what's left |
 | `x-ratelimit-limit-tokens`, `x-ratelimit-remaining-tokens` | TPM limit and what's left |
@@ -431,7 +431,7 @@ Two workers on the same contended machine reach about 7,300 events/s. Capacity s
 | Check, then charge | +7.8% | +40.6% |
 | **Weir (reserve, clamp, settle)** | **+0.0%** | **+0.0%** |
 
-At 100 concurrent requests Weir spends 29% less than check-then-charge while holding the budget exactly.
+At 100 concurrent requests, Weir spends 29% less than check-then-charge while holding the budget exactly.
 
 ### Reproducing
 
@@ -455,27 +455,27 @@ python scripts/budget_burst.py --url http://127.0.0.1:8000 --admin-key change-me
 ```bash
 pip install -e ".[dev]"
 pytest -q          # starts a throwaway redis-server, or set TEST_REDIS_URL
-ruff check .
+ruff check.
 ```
 
-The 44 tests run against a real Redis, because the Lua scripts are the core of the system, and against real uvicorn servers for streaming. They cover:
+The 44 tests run against a real Redis because the Lua scripts are the core of the system, and against real uvicorn servers for streaming. They cover:
 
-- authentication, disabled tenants and model allow-lists
+- authentication, disabled tenants, and model allow-lists
 - RPM and TPM limits, including atomicity under 40 concurrent requests
 - budget clamping, exhaustion, and zero overrun under a 100-request burst
-- provider errors, unreachable providers and circuit breaking
+- provider errors, unreachable providers, and circuit breaking
 - incremental chunk delivery and settlement after client disconnects
 - Redis outages in fail-open and fail-closed modes, and recovery
 - the admin lifecycle
 - the HTTP transport: keep-alive reuse, stale-connection retry, timeouts, chunked and close-delimited bodies, TLS
 
-CI runs the suite on Python 3.11, 3.12 and 3.13, then builds the Docker image and smoke-tests the Compose stack.
+CI runs the suite on Python 3.11, 3.12, and 3.13, then builds the Docker image and smoke-tests the Compose stack.
 
 ---
 
 ## Project structure
 
-```text
+``` text
 weir/
 ├── src/weir/
 │   ├── main.py              App factory, lifespan, health, readiness, metrics
@@ -513,7 +513,7 @@ weir/
 **Container.** The image runs as a non-root user with a health check. Configure it entirely through environment variables and scale by replica count; instances share nothing but Redis.
 
 ```bash
-docker build -t weir .
+docker build -t weir.
 docker run -p 8000:8000 \
   -e REDIS_URL=redis://redis:6379/0 \
   -e UPSTREAM_API_KEY=sk-... \
@@ -531,8 +531,8 @@ docker run -p 8000:8000 \
 
 Current limitations:
 
-- Supports OpenAI-compatible chat completions, embeddings and models. Anthropic-native and Responses API routes are not implemented yet.
-- Budgets hold exactly when the provider reports usage, as OpenAI and most compatible servers do. Otherwise Weir charges its own estimate.
+- Supports OpenAI-compatible chat completions, embeddings, and models. Anthropic-native and Responses API routes are not implemented yet.
+- Budgets hold exactly when the provider reports usage, as OpenAI and most compatible servers do. Otherwise, Weir charges its own estimate.
 - Tenant changes reach other instances within `TENANT_CACHE_TTL` seconds.
 - If an instance is killed between admit and settle, its in-flight reservation stays counted until the period key expires.
 - Prometheus metrics are per worker process. Scrape each worker, or run one worker per container.

@@ -63,7 +63,7 @@ Applications keep using the official OpenAI SDKs. Only the base URL and the key 
 | **Hard token budgets** | Daily or monthly budgets with up-front reservations. No overrun under concurrency, by construction. |
 | **Budget-aware clamping** | When the remaining budget can't cover the requested `max_tokens`, the request is rewritten to fit instead of being refused. |
 | **Zero-buffer SSE** | Provider bytes are forwarded as they arrive. Usage is read from the stream without holding it. |
-| **Disconnect-safe billing** | If a client hangs up mid-stream, generation is cancelled upstream and the partial usage is still charged. |
+| **Disconnect-safe billing** | If a client hangs up mid-stream, generation is cancelled upstream, and the partial usage is still charged. |
 | **Fail-open by design** | Circuit breakers on Redis and the provider. If Redis fails, known tenants keep being served under a local rate guard. |
 | **Drop-in compatibility** | OpenAI request and response formats, error schema and `x-ratelimit-*` headers, so existing SDK retry logic just works. |
 | **Operable** | Admin API, Prometheus metrics, structured JSON logs, health and readiness probes, Docker image and Compose stack. |

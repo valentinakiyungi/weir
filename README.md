@@ -176,7 +176,7 @@ Two details keep this correct at scale:
 
 ### Resilience
 
-Both external dependencies sit behind a circuit breaker. After a run of consecutive failures the breaker opens, and calls fail instantly instead of waiting on timeouts. After a cooldown, a single probe call decides whether to close it again.
+Both external dependencies sit behind a circuit breaker. After a run of consecutive failures, the breaker opens, and calls fail instantly instead of waiting on timeouts. After a cooldown, a single probe call decides whether to close it again.
 
 ```mermaid
 stateDiagram-v2
